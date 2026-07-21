@@ -1,113 +1,421 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>bite · Realidad Aumentada · VDO ICG</title>
-  <script type="module"
-    src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
-  <style>
-    :root{
-      --navy:#293177; --navy-2:#1b2247; --orange:#CB8531; --orange-lt:#e8912a;
-      --ink:#12142b; --paper:#f4f4f8;
-    }
-    *{box-sizing:border-box;margin:0;padding:0}
-    html,body{height:100%}
-    body{
-      font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
-      color:var(--paper);
-      background:
-        radial-gradient(120% 90% at 50% 8%, rgba(203,133,49,.55), rgba(203,133,49,0) 55%),
-        radial-gradient(140% 120% at 50% 120%, var(--navy) 20%, var(--navy-2) 70%, #0c0f22 100%);
-      min-height:100dvh;display:flex;flex-direction:column;align-items:center;
-      padding:22px 18px 30px;
-    }
-    header{text-align:center;margin-top:6px}
-    .kicker{
-      font-size:12px;letter-spacing:.32em;text-transform:uppercase;
-      color:var(--orange-lt);font-weight:700;
-    }
-    h1{
-      font-size:clamp(30px,9vw,44px);line-height:1.02;margin-top:6px;font-weight:800;
-    }
-    h1 span{color:var(--orange-lt)}
-    .sub{margin-top:8px;font-size:14px;color:#c7cae4;max-width:32ch;margin-inline:auto}
-    model-viewer{
-      width:min(92vw,420px);height:min(56dvh,460px);margin:14px 0 4px;
-      background:transparent;--poster-color:transparent;
-    }
-    .cta{
-      display:inline-flex;align-items:center;gap:10px;
-      background:var(--orange);color:#231400;border:none;cursor:pointer;
-      font-size:17px;font-weight:800;letter-spacing:.01em;
-      padding:15px 26px;border-radius:999px;
-      box-shadow:0 10px 26px rgba(203,133,49,.45);
-    }
-    .cta:active{transform:translateY(1px)}
-    .cta svg{width:20px;height:20px}
-    .steps{
-      margin-top:22px;display:flex;gap:10px;max-width:440px;width:100%;
-    }
-    .step{
-      flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);
-      border-radius:14px;padding:12px 10px;text-align:center;
-    }
-    .step b{display:block;color:var(--orange-lt);font-size:20px;margin-bottom:4px}
-    .step small{font-size:11.5px;color:#c7cae4;line-height:1.25;display:block}
-    footer{margin-top:auto;padding-top:20px;font-size:11px;color:#8f93b8;letter-spacing:.05em}
-    .hint{margin-top:6px;font-size:12px;color:#9fa3c9}
-    #ar-fallback{display:none;margin-top:10px;font-size:12.5px;color:#ffd9a1;max-width:34ch;text-align:center}
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Arma tu bite · VDO ICG</title>
+<style>
+  :root{
+    --navy:#293177; --navy-2:#1b2247; --orange:#CB8531; --orange-lt:#e8912a;
+    --paper:#f4f4f8; --card:rgba(255,255,255,.07); --line:rgba(255,255,255,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--paper);
+    background:radial-gradient(120% 80% at 50% 4%, rgba(203,133,49,.5), rgba(203,133,49,0) 55%),
+               radial-gradient(140% 120% at 50% 120%, var(--navy) 18%, var(--navy-2) 70%, #0c0f22 100%);
+    height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+  }
+  header{padding:14px 16px 6px;text-align:center;flex:none}
+  .kicker{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--orange-lt);font-weight:700}
+  h1{font-size:24px;font-weight:800;margin-top:2px}
+  h1 span{color:var(--orange-lt)}
+  #stage{flex:1 1 auto;position:relative;min-height:0}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  .panel{flex:none;padding:8px 12px 14px;background:linear-gradient(180deg,rgba(12,15,34,0) 0%,rgba(12,15,34,.55) 30%)}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none;border:1px solid var(--line);background:var(--card);color:var(--paper);
+    padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;
+    transition:transform .06s ease;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip.on{background:var(--orange);border-color:var(--orange);color:#231400}
+  .actions{display:flex;gap:8px}
+  .btn{
+    flex:1;border:1px solid var(--line);background:var(--card);color:var(--paper);
+    padding:12px 8px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--orange);border-color:var(--orange);color:#231400}
+  .btn svg{width:16px;height:16px}
+  /* AR overlay */
+  #ar-overlay{position:fixed;inset:0;display:none;pointer-events:none;z-index:50}
+  #ar-overlay .bar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
+    align-items:center;padding:14px 16px;pointer-events:auto}
+  #ar-hint{position:absolute;left:0;right:0;bottom:36px;text-align:center;color:#fff;
+    font-size:15px;font-weight:600;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
+  #ar-exit{pointer-events:auto;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);
+    color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(12,15,34,.92);
+    border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;
+    opacity:0;transition:opacity .25s;z-index:60;max-width:88vw;text-align:center}
+  #toast.show{opacity:1}
+  footer{flex:none;text-align:center;font-size:10px;color:#8f93b8;letter-spacing:.05em;padding-bottom:8px}
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js" } }
+</script>
 </head>
 <body>
   <header>
     <div class="kicker">VDO · Innovación ICG</div>
-    <h1>Conoce a <span>bite</span> en AR</h1>
-    <p class="sub">Apunta tu cámara al piso o a una mesa y coloca al robot en tu espacio.</p>
+    <h1>Arma tu <span>bite</span></h1>
   </header>
 
-  <model-viewer
-    src="bite_vdo.glb"
-    ios-src="bite_vdo.usdz"
-    alt="Robot bite de VDO ICG"
-    ar
-    ar-modes="webxr scene-viewer quick-look"
-    ar-placement="floor"
-    camera-controls
-    auto-rotate
-    auto-rotate-delay="0"
-    rotation-per-second="24deg"
-    shadow-intensity="1"
-    exposure="1.15"
-    camera-orbit="15deg 80deg 2.2m"
-    interaction-prompt="none">
-    <button slot="ar-button" class="cta">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-           stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
-      </svg>
-      Ver en mi espacio
-    </button>
-  </model-viewer>
+  <div id="stage"></div>
 
-  <p id="ar-fallback">Tu dispositivo no muestra el botón de AR. Abre este enlace desde un iPhone (Safari) o un Android reciente (Chrome).</p>
-
-  <div class="steps">
-    <div class="step"><b>1</b><small>Toca “Ver en mi espacio”</small></div>
-    <div class="step"><b>2</b><small>Mueve el teléfono para detectar la superficie</small></div>
-    <div class="step"><b>3</b><small>Toca para colocar a bite y acércate</small></div>
+  <div class="panel">
+    <div class="chips" id="chips"></div>
+    <div class="actions">
+      <button class="btn" id="random">Sorpréndeme</button>
+      <button class="btn" id="clear">Quitar todo</button>
+      <button class="btn" id="photo">Guardar foto</button>
+      <button class="btn primary" id="ar">Ver en AR</button>
+    </div>
   </div>
-  <p class="hint">Sin instalar apps · funciona en iPhone y Android</p>
+  <footer>ICG · Value Delivery Office</footer>
 
-  <footer>ICG · Value Delivery Office — activación de innovación</footer>
+  <div id="ar-overlay">
+    <div class="bar"><span></span><button id="ar-exit">Salir</button></div>
+    <div id="ar-hint">Mueve el teléfono para detectar el piso, luego toca para colocar a bite</div>
+  </div>
+  <div id="toast"></div>
 
-  <script>
-    const mv = document.querySelector('model-viewer');
-    mv.addEventListener('load', () => {
-      if (!mv.canActivateAR) {
-        document.getElementById('ar-fallback').style.display = 'block';
-      }
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- Paleta (fiel a la mascota) ----------
+const C = {
+  gray:0xC9CDD4, joint:0x9AA0A6, navy:0x1B2247, blue:0x3DA5FF, pink:0xF06292,
+  orange:0xE8912A, feet:0x2E39C9, white:0xF2F4F7,
+  hat:0x23252b, gold:0xE8B23A, dark:0x1c1c22, brown:0x4a3220, red:0xC0392B, capNavy:0x293177
+};
+function mat(hex,{r=0.55,m=0.15,e=0,ei=0}={}){
+  return new THREE.MeshStandardMaterial({color:hex,roughness:r,metalness:m,emissive:e,emissiveIntensity:ei});
+}
+const M = {
+  gray:mat(C.gray,{m:0.3}), joint:mat(C.joint,{m:0.35}), navy:mat(C.navy),
+  blue:mat(C.blue,{e:C.blue,ei:0.35}), pink:mat(C.pink), orange:mat(C.orange),
+  feet:mat(C.feet,{m:0.2}), white:mat(C.white),
+  hat:mat(C.hat,{r:0.6}), gold:mat(C.gold,{m:0.7,r:0.3}), dark:mat(C.dark,{r:0.4}),
+  brown:mat(C.brown,{r:0.7}), red:mat(C.red), capNavy:mat(C.capNavy)
+};
+
+// ---------- Helpers de geometría ----------
+function box(g,sx,sy,sz,x,y,z,material,rot){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);
+  mesh.position.set(x,y,z); if(rot) mesh.rotation.set(rot[0]||0,rot[1]||0,rot[2]||0);
+  g.add(mesh); return mesh;
+}
+function sph(g,r,x,y,z,material,scale){
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material);
+  mesh.position.set(x,y,z); if(scale) mesh.scale.set(scale[0],scale[1],scale[2]);
+  g.add(mesh); return mesh;
+}
+function cyl(g,r,h,x,y,z,material,axis='y',tiltZ=0){
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),material);
+  mesh.position.set(x,y,z);
+  if(axis==='x') mesh.rotation.z=Math.PI/2; else if(axis==='z') mesh.rotation.x=Math.PI/2;
+  if(tiltZ) mesh.rotation.z+=tiltZ;
+  g.add(mesh); return mesh;
+}
+function torus(g,r,tube,x,y,z,material,rot){
+  const mesh=new THREE.Mesh(new THREE.TorusGeometry(r,tube,16,40),material);
+  mesh.position.set(x,y,z); if(rot) mesh.rotation.set(rot[0]||0,rot[1]||0,rot[2]||0);
+  g.add(mesh); return mesh;
+}
+function cone(g,r,h,x,y,z,material){
+  const mesh=new THREE.Mesh(new THREE.ConeGeometry(r,h,4),material);
+  mesh.position.set(x,y,z); g.add(mesh); return mesh;
+}
+
+// ---------- bite base ----------
+const HEAD_TOP=1.41, HEAD_CY=1.24, EYE_Y=1.28;
+function buildBite(){
+  const b=new THREE.Group();
+  // cabeza
+  box(b,0.42,0.34,0.11, 0,HEAD_CY,0, M.gray);
+  box(b,0.33,0.25,0.03, 0,HEAD_CY,0.062, M.navy);
+  sph(b,0.036,-0.075,EYE_Y,0.082, M.blue);
+  sph(b, 0.036,0.075,EYE_Y,0.082, M.blue);
+  box(b,0.045,0.022,0.02,-0.055,1.185,0.082, M.pink);
+  box(b,0.045,0.022,0.02, 0.000,1.175,0.082, M.pink);
+  box(b,0.045,0.022,0.02, 0.055,1.185,0.082, M.pink);
+  cyl(b,0.05,0.04, 0.235,HEAD_CY,0, M.gray,'x');
+  sph(b,0.022, 0.255,HEAD_CY,0, M.orange);
+  cyl(b,0.012,0.20,-0.11,1.50,0, M.joint,'y',-0.28);
+  cyl(b,0.012,0.20, 0.11,1.50,0, M.joint,'y', 0.28);
+  sph(b,0.05,-0.16,1.60,0, M.orange);
+  sph(b,0.05, 0.16,1.60,0, M.orange);
+  // cuello
+  cyl(b,0.06,0.09, 0,1.03,0, M.joint,'y');
+  // torso
+  box(b,0.40,0.48,0.26, 0,0.73,0, M.gray);
+  box(b,0.17,0.055,0.02, 0,0.925,0.132, M.white);
+  box(b,0.27,0.24,0.02, 0,0.70,0.132, M.navy);
+  cyl(b,0.035,0.02, -0.06,0.70,0.14, M.orange,'z');
+  box(b,0.09,0.07,0.02, 0.06,0.70,0.135, M.blue);
+  box(b,0.40,0.055,0.265, 0,0.50,0, M.orange);
+  // brazos
+  sph(b,0.07,-0.24,0.92,0, M.joint); sph(b,0.07,0.24,0.92,0, M.joint);
+  cyl(b,0.045,0.24,-0.30,1.03,0, M.gray,'y',0.5);
+  sph(b,0.05,-0.36,1.14,0, M.joint);
+  cyl(b,0.04,0.22,-0.40,1.30,0, M.gray,'y',0.25);
+  sph(b,0.075,-0.44,1.42,0, M.white);
+  cyl(b,0.045,0.24,0.32,0.86,0, M.gray,'y',-0.9);
+  sph(b,0.05,0.42,0.80,0, M.joint);
+  cyl(b,0.04,0.22,0.55,0.80,0, M.gray,'y',-1.4);
+  sph(b,0.075,0.66,0.78,0, M.white);
+  // piernas
+  sph(b,0.06,-0.11,0.49,0, M.joint); sph(b,0.06,0.11,0.49,0, M.joint);
+  cyl(b,0.045,0.28,-0.11,0.35,0, M.gray,'y'); cyl(b,0.045,0.28,0.11,0.35,0, M.gray,'y');
+  sph(b,0.05,-0.11,0.21,0, M.joint); sph(b,0.05,0.11,0.21,0, M.joint);
+  cyl(b,0.04,0.22,-0.11,0.10,0, M.gray,'y'); cyl(b,0.04,0.22,0.11,0.10,0, M.gray,'y');
+  // pies
+  box(b,0.16,0.11,0.28,-0.11,0.05,0.04, M.feet); box(b,0.16,0.11,0.28,0.11,0.05,0.04, M.feet);
+  box(b,0.17,0.03,0.30,-0.11,0.00,0.05, M.orange); box(b,0.17,0.03,0.30,0.11,0.00,0.05, M.orange);
+  return b;
+}
+
+// ---------- Accesorios ----------
+function buildAccessories(bite){
+  const acc={};
+  const mk=()=>{const g=new THREE.Group();g.visible=false;bite.add(g);return g;};
+
+  // Sombrero de copa
+  let g=mk(); g.rotation.z=-0.08; g.position.x=0.02;
+  cyl(g,0.30,0.03, 0,HEAD_TOP+0.02,0, M.hat,'y');
+  cyl(g,0.196,0.05, 0,HEAD_TOP+0.06,0, M.orange,'y');
+  cyl(g,0.19,0.34, 0,HEAD_TOP+0.03+0.17,0, M.hat,'y');
+  acc.sombrero=g;
+
+  // Gorra
+  g=mk();
+  sph(g,0.24, 0,HEAD_TOP-0.06,0, M.capNavy,[1,0.7,1]);
+  box(g,0.34,0.03,0.22, 0,HEAD_TOP-0.06,0.24, M.capNavy,[-0.15,0,0]);
+  sph(g,0.03, 0,HEAD_TOP+0.06,0, M.orange);
+  acc.gorra=g;
+
+  // Corona
+  g=mk();
+  torus(g,0.19,0.03, 0,HEAD_TOP+0.04,0, M.gold,[Math.PI/2,0,0]);
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2; cone(g,0.05,0.14, Math.cos(a)*0.19,HEAD_TOP+0.11,Math.sin(a)*0.19, M.gold);}
+  acc.corona=g;
+
+  // Audífonos
+  g=mk();
+  torus(g,0.26,0.02, 0,HEAD_CY,0, M.hat);           // banda (plano XY, arco sobre la cabeza)
+  cyl(g,0.07,0.06, 0.245,HEAD_CY,0, M.capNavy,'x');
+  cyl(g,0.07,0.06,-0.245,HEAD_CY,0, M.capNavy,'x');
+  acc.audifonos=g;
+
+  // Lentes
+  g=mk();
+  torus(g,0.055,0.012, -0.075,EYE_Y,0.10, M.dark);
+  torus(g,0.055,0.012,  0.075,EYE_Y,0.10, M.dark);
+  box(g,0.05,0.012,0.012, 0,EYE_Y,0.10, M.dark);
+  box(g,0.02,0.012,0.10, -0.13,EYE_Y,0.06, M.dark);
+  box(g,0.02,0.012,0.10,  0.13,EYE_Y,0.06, M.dark);
+  acc.lentes=g;
+
+  // Lentes de sol
+  g=mk();
+  cyl(g,0.062,0.012, -0.075,EYE_Y,0.10, M.dark,'z');
+  cyl(g,0.062,0.012,  0.075,EYE_Y,0.10, M.dark,'z');
+  box(g,0.05,0.014,0.014, 0,EYE_Y,0.10, M.dark);
+  box(g,0.02,0.014,0.10, -0.135,EYE_Y,0.06, M.dark);
+  box(g,0.02,0.014,0.10,  0.135,EYE_Y,0.06, M.dark);
+  acc.sol=g;
+
+  // Bigote
+  g=mk();
+  box(g,0.075,0.022,0.02, -0.05,1.225,0.086, M.brown,[0,0,0.28]);
+  box(g,0.075,0.022,0.02,  0.05,1.225,0.086, M.brown,[0,0,-0.28]);
+  box(g,0.04,0.03,0.02, 0,1.222,0.086, M.brown);
+  acc.bigote=g;
+
+  // Moño
+  g=mk();
+  box(g,0.08,0.07,0.02, -0.055,0.99,0.138, M.red,[0,0,0.2]);
+  box(g,0.08,0.07,0.02,  0.055,0.99,0.138, M.red,[0,0,-0.2]);
+  box(g,0.03,0.05,0.025, 0,0.99,0.142, M.hat);
+  acc.mono=g;
+
+  // Corbata
+  g=mk();
+  box(g,0.05,0.05,0.02, 0,0.965,0.136, M.navy,[0,0,0.78]);
+  box(g,0.07,0.26,0.02, 0,0.80,0.135, M.navy);
+  acc.corbata=g;
+
+  return acc;
+}
+
+// ---------- Escena ----------
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+// fondo degradado (naranja -> navy) para la vista y la foto
+const bgTex=(()=>{
+  const c=document.createElement('canvas'); c.width=4; c.height=256; const x=c.getContext('2d');
+  const gr=x.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,'#c9812c'); gr.addColorStop(0.45,'#5a4a6e'); gr.addColorStop(1,'#12142b');
+  x.fillStyle=gr; x.fillRect(0,0,4,256);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+})();
+scene.background=bgTex;
+
+const camera=new THREE.PerspectiveCamera(34,1,0.01,100);
+camera.position.set(0.35,0.98,3.25); camera.lookAt(0,0.78,0);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x394066,0.9));
+const dir=new THREE.DirectionalLight(0xffffff,2.2); dir.position.set(2,4,3); scene.add(dir);
+const dir2=new THREE.DirectionalLight(0xffe0b0,0.7); dir2.position.set(-3,1.5,-2); scene.add(dir2);
+
+const bite=buildBite();
+bite.position.y=0.015; // pies sobre el piso
+const acc=buildAccessories(bite);
+scene.add(bite);
+
+// sombra suave bajo los pies
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(0.55,32),
+  new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.22}));
+shadow.rotation.x=-Math.PI/2; shadow.position.y=0.001; scene.add(shadow);
+
+function resize(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+
+// ---------- Interacción: girar arrastrando ----------
+let dragging=false,lastX=0,idle=0;
+stage.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;idle=0;});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{
+  if(!dragging)return; bite.rotation.y+=(e.clientX-lastX)*0.01; lastX=e.clientX; idle=0;
+});
+
+// ---------- Chips ----------
+const CAT={sombrero:'cabeza',gorra:'cabeza',corona:'cabeza',audifonos:'cabeza',
+           lentes:'ojos',sol:'ojos',mono:'cuello',corbata:'cuello',bigote:''};
+const LABELS={sombrero:'Sombrero',gorra:'Gorra',corona:'Corona',audifonos:'Audífonos',
+              lentes:'Lentes',sol:'Lentes de sol',bigote:'Bigote',mono:'Moño',corbata:'Corbata'};
+const ORDER=['sombrero','gorra','corona','audifonos','lentes','sol','bigote','mono','corbata'];
+const chipsEl=document.getElementById('chips'); const chipEls={};
+ORDER.forEach(id=>{
+  const el=document.createElement('button'); el.className='chip'; el.textContent=LABELS[id];
+  el.onclick=()=>toggle(id); chipsEl.appendChild(el); chipEls[id]=el;
+});
+function setOn(id,on){acc[id].visible=on; chipEls[id].classList.toggle('on',on);}
+function toggle(id){
+  const turnOn=!acc[id].visible;
+  if(turnOn && CAT[id]){ ORDER.forEach(o=>{ if(o!==id && CAT[o]===CAT[id]) setOn(o,false); }); }
+  setOn(id,turnOn);
+}
+document.getElementById('clear').onclick=()=>ORDER.forEach(id=>setOn(id,false));
+document.getElementById('random').onclick=()=>{
+  ORDER.forEach(id=>setOn(id,false));
+  const pick=(arr,p)=>{if(Math.random()<p){setOn(arr[Math.floor(Math.random()*arr.length)],true);}};
+  pick(['sombrero','gorra','corona','audifonos'],0.85);
+  pick(['lentes','sol'],0.7);
+  pick(['mono','corbata'],0.6);
+  if(Math.random()<0.5) setOn('bigote',true);
+};
+
+// ---------- Guardar foto ----------
+const toast=(msg)=>{const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600);};
+document.getElementById('photo').onclick=()=>{
+  renderer.render(scene,camera);
+  const url=renderer.domElement.toDataURL('image/png');
+  const a=document.createElement('a'); a.href=url; a.download='mi-bite.png'; document.body.appendChild(a); a.click(); a.remove();
+  toast('Si no se descarga, mantén presionada la imagen para guardarla');
+};
+
+// ---------- AR ----------
+const arBtn=document.getElementById('ar'); const overlay=document.getElementById('ar-overlay');
+let reticle=null,hitTestSource=null,placed=false,inAR=false;
+
+async function initAR(){
+  if(!('xr' in navigator)){ return false; }
+  try{ return await navigator.xr.isSessionSupported('immersive-ar'); }catch{ return false; }
+}
+arBtn.onclick=async()=>{
+  const ok=await initAR();
+  if(ok){ startWebXR(); }
+  else { quickLookFallback(); }
+};
+
+function quickLookFallback(){
+  // iPhone (Safari): AR Quick Look con el bite base
+  const a=document.createElement('a');
+  a.setAttribute('rel','ar'); a.href='bite_vdo.usdz';
+  const img=document.createElement('img'); a.appendChild(img);
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('En iPhone el AR muestra el bite base. Tu personalización se ve aquí en 3D.');
+}
+
+async function startWebXR(){
+  try{
+    const session=await navigator.xr.requestSession('immersive-ar',{
+      requiredFeatures:['hit-test'], optionalFeatures:['dom-overlay'],
+      domOverlay:{root:overlay}
     });
-  </script>
+    inAR=true; placed=false; overlay.style.display='block';
+    renderer.xr.enabled=true; renderer.xr.setReferenceSpaceType('local');
+    await renderer.xr.setSession(session);
+    scene.background=null; shadow.visible=false; bite.visible=false;
+
+    if(!reticle){
+      reticle=new THREE.Mesh(
+        new THREE.RingGeometry(0.07,0.09,32).rotateX(-Math.PI/2),
+        new THREE.MeshBasicMaterial({color:0xe8912a}));
+      reticle.matrixAutoUpdate=false; reticle.visible=false; scene.add(reticle);
+    }
+    const viewerSpace=await session.requestReferenceSpace('viewer');
+    hitTestSource=await session.requestHitTestSource({space:viewerSpace});
+
+    session.addEventListener('select',()=>{
+      if(!reticle.visible) return;
+      const m=bite.clone(true);
+      m.scale.setScalar(0.28);
+      m.position.setFromMatrixPosition(reticle.matrix);
+      m.quaternion.setFromRotationMatrix(reticle.matrix);
+      scene.add(m); placed=true;
+      document.getElementById('ar-hint').textContent='¡Listo! Acércate. Toca de nuevo para colocar otro.';
+    });
+    session.addEventListener('end',endWebXR);
+  }catch(err){ toast('No se pudo iniciar el AR en este dispositivo.'); }
+}
+function endWebXR(){
+  inAR=false; overlay.style.display='none'; hitTestSource=null;
+  scene.background=bgTex; shadow.visible=true; bite.visible=true;
+  document.getElementById('ar-hint').textContent='Mueve el teléfono para detectar el piso, luego toca para colocar a bite';
+}
+document.getElementById('ar-exit').onclick=()=>{ const s=renderer.xr.getSession&&renderer.xr.getSession(); if(s) s.end(); };
+
+// ---------- Loop ----------
+renderer.setAnimationLoop((t,frame)=>{
+  if(inAR && frame && hitTestSource){
+    const refSpace=renderer.xr.getReferenceSpace();
+    const hits=frame.getHitTestResults(hitTestSource);
+    if(hits.length){
+      const pose=hits[0].getPose(refSpace);
+      reticle.visible=true; reticle.matrix.fromArray(pose.transform.matrix);
+    } else { reticle.visible=false; }
+  } else if(!inAR){
+    if(!dragging){ idle++; if(idle>90) bite.rotation.y+=0.004; }
+  }
+  renderer.render(scene,camera);
+});
+</script>
 </body>
 </html>
